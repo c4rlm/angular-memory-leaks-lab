@@ -1,0 +1,92 @@
+<aml-episode-shell
+  episodeNumber="03"
+  title="Memory Leak de event listener en el DOM — Implementación con leak"
+  description="¿Qué mantiene vivo al componente destruido? Un event listener registrado manualmente en un objetivo de larga vida como window puede retener el callback del componente —y el componente mismo— mucho después de que Angular lo haya destruido."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Comprende cómo un event listener registrado manualmente con <code>addEventListener()</code>
+      puede mantener alcanzable a un componente de Angular ya destruido, y aprende a rastrear esa
+      retención con Chrome DevTools.
+    </p>
+    <p>
+      <code>window</code> es un event target global que vive durante toda la aplicación — igual que
+      el <code>Subject</code> de <code>LiveTicksService</code> en el episodio anterior, pero aquí el
+      mecanismo es una API nativa del DOM en lugar de RxJS.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <strong>Implementación con leak</strong>
+      · <a routerLink="/episodes/03-dom-event-listener/fixed">Ver implementación corregida</a>
+    </p>
+
+    <div class="demo__panel demo__panel--leak">
+      <h3 class="demo__heading">Instancia leak #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ pulsesReceived() }}</strong> pulsos recibidos por esta instancia
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="emitGlobalPulse()">Emitir pulso global</button>
+      </div>
+      <p class="demo__hint">
+        Este componente registra manualmente un listener en <code>window</code> con
+        <code>window.addEventListener(GLOBAL_PULSE_EVENT, this.onPulse)</code> dentro de
+        <code>ngOnInit</code>. Esa función nunca se elimina con <code>removeEventListener()</code>.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-pulse-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz">
+    <p>
+      <code>window</code> mantiene una lista interna de todos los listeners registrados para cada
+      tipo de evento. Registrar un listener con <code>addEventListener()</code> no solo "escucha" —
+      agrega la función de callback a esa lista. Como
+      <code>DomEventListenerLeakComponent</code> nunca llama a <code>removeEventListener()</code>,
+      su callback nunca se quita de esa lista.
+    </p>
+    <p>
+      El callback registrado (<code>this.onPulse</code>) es un campo de la clase definido como
+      función flecha, así que <code>this</code> dentro de él siempre se refiere a la instancia del
+      componente. Mientras <code>window</code> mantenga esa función en su lista de listeners, el
+      callback —y por lo tanto la instancia del componente que referencia— permanece alcanzable.
+    </p>
+    <p>
+      Esto es distinto de un binding de eventos de plantilla de Angular como
+      <code>(click)="..."</code>. Angular gestiona automáticamente el ciclo de vida de esos bindings
+      y los limpia cuando destruye el componente. <code>addEventListener()</code> llamado
+      manualmente en código TypeScript registra un recurso externo cuyo ciclo de vida Angular no
+      conoce ni gestiona.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      No hay nada malo en llamar a <code>addEventListener()</code>. El problema es que el listener
+      registrado en <code>window</code> vive tanto como <code>window</code> (toda la aplicación),
+      mientras que el componente en sí debería vivir solo hasta que se navegue fuera de su ruta. La
+      solución es eliminar el listener en el momento en que el componente se destruye — consulta la
+      <a routerLink="/episodes/03-dom-event-listener/fixed">implementación corregida</a>
+      para ver el código exacto.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      Un event listener registrado manualmente con <code>addEventListener()</code> no termina
+      automáticamente cuando se destruye el componente que lo registró. Si nada lo elimina con
+      <code>removeEventListener()</code>, el listener —y todo lo que su callback referencia— puede
+      permanecer alcanzable durante todo el tiempo que viva el event target.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

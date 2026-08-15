@@ -1,0 +1,18 @@
+<div class="activity-log">
+  <h3 class="activity-log__heading">Registro de actividad</h3>
+  <p class="activity-log__hint">
+    Solo educativo — un indicio fuerte, no una prueba. Una entrada registrada para una instancia
+    después de navegar fuera de ella significa que el callback de esa instancia todavía se ejecutó.
+    Confirma la retención real con una heap snapshot de Chrome DevTools.
+  </p>
+  <ol class="activity-log__list">
+    @for (entry of entries(); track entry.id) {
+      <li>
+        <span class="activity-log__time">{{ entry.timestamp }}</span>
+        {{ entry.message }}
+      </li>
+    } @empty {
+      <li class="activity-log__empty">Todavía no hay actividad.</li>
+    }
+  </ol>
+</div>

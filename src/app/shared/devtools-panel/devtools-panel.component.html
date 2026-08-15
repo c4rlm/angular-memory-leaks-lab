@@ -1,0 +1,8 @@
+<div class="panel">
+  <h2 class="panel__heading">{{ heading() }}</h2>
+  <ul class="panel__items">
+    @for (item of items(); track $index) {
+      <li>{{ item }}</li>
+    }
+  </ul>
+</div>

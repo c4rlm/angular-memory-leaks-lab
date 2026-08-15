@@ -1,0 +1,78 @@
+<aml-episode-shell
+  episodeNumber="02"
+  title="Memory Leak de subscription en RxJS — Implementación corregida"
+  description="Ahora la subscription comparte el tiempo de vida del componente en lugar del producer. takeUntilDestroyed() se desuscribe en el momento exacto en que Angular destruye este componente."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Observa la versión corregida del leak de la página anterior: el mismo
+      <code>LiveTicksService</code> de larga vida, pero ahora la subscription se termina cuando este
+      componente se destruye, en lugar de seguir viva junto con el servicio.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <a routerLink="/episodes/02-rxjs-subscription">Ver implementación con leak</a>
+      · <strong>Implementación corregida</strong>
+    </p>
+
+    <div class="demo__panel demo__panel--fixed">
+      <h3 class="demo__heading">Instancia fixed #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ ticksReceived() }}</strong> ticks recibidos por esta instancia
+      </p>
+      <p class="demo__hint">
+        Este componente se suscribe con
+        <code>liveTicks.ticks$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(...)</code>.
+        Cuando Angular destruye este componente, <code>DestroyRef</code> lo notifica, y la
+        subscription termina automáticamente.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz (recapitulación)">
+    <p>
+      La cadena de retención en la
+      <a routerLink="/episodes/02-rxjs-subscription">página con el leak</a>
+      era: el <code>Subject</code> de <code>LiveTicksService</code> → su lista interna de observers
+      → el subscriber creado para la llamada <code>.subscribe()</code> de este componente → el
+      closure del callback → la instancia del componente misma. Nada en esa cadena se terminaba
+      nunca, así que el componente seguía siendo alcanzable después de que Angular lo destruyera.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      <code>takeUntilDestroyed()</code> no es una solución mágica para memory leaks — es el
+      mecanismo que usamos para alinear el tiempo de vida de la subscription con el tiempo de vida
+      de este componente. Internamente, se suscribe a un notifier ligado a <code>DestroyRef</code> y
+      llama a <code>unsubscribe()</code> sobre nuestra subscription en el momento en que ese
+      notifier se dispara, que es exactamente la limpieza que le faltaba a la versión con el leak.
+    </p>
+    <p>
+      Como esta llamada a subscribe ocurre dentro de <code>ngOnInit</code> en lugar de un field
+      initializer o el constructor, queda fuera del contexto de inyección implícito, así que
+      <code>DestroyRef</code> se inyecta explícitamente y se pasa como argumento:
+      <code>takeUntilDestroyed(this.destroyRef)</code>.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      <code>takeUntilDestroyed()</code> no corrige un "<code>subscribe()</code> con fugas" —
+      <code>subscribe()</code> nunca fue inherentemente peligroso. Corrige un desajuste de tiempo de
+      vida, terminando la subscription en el momento en que se destruye el componente para que el
+      producer de larga vida deje de mantener una referencia hacia él.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

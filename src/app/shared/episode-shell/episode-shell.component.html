@@ -1,0 +1,39 @@
+<article class="episode">
+  <header class="episode__header">
+    <span class="episode__number">Episodio {{ episodeNumber() }}</span>
+    <h1 class="episode__title">{{ title() }}</h1>
+    <p class="episode__description">{{ description() }}</p>
+  </header>
+
+  <section class="episode__section">
+    <ng-content select="[objective]" />
+  </section>
+
+  <section class="episode__section episode__section--demo">
+    <ng-content select="[demo]" />
+  </section>
+
+  <section class="episode__section">
+    <ng-content select="[reproduction]" />
+  </section>
+
+  <section class="episode__section">
+    <ng-content select="[devtools]" />
+  </section>
+
+  <section class="episode__section">
+    <ng-content select="[root-cause]" />
+  </section>
+
+  <section class="episode__section">
+    <ng-content select="[fix]" />
+  </section>
+
+  <section class="episode__section">
+    <ng-content select="[verification]" />
+  </section>
+
+  <section class="episode__section episode__section--takeaway">
+    <ng-content select="[key-takeaway]" />
+  </section>
+</article>

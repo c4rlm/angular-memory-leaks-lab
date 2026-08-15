@@ -1,0 +1,40 @@
+.activity-log {
+  background: var(--aml-surface);
+  border: 1px dashed var(--aml-border);
+  border-radius: var(--aml-radius);
+  padding: 1.25rem 1.5rem;
+}
+
+.activity-log__heading {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-family: var(--aml-font-mono);
+}
+
+.activity-log__hint {
+  margin: 0 0 0.75rem;
+  color: var(--aml-text-muted);
+  font-size: 0.85rem;
+}
+
+.activity-log__list {
+  margin: 0;
+  padding-left: 1.1rem;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-family: var(--aml-font-mono);
+  font-size: 0.82rem;
+}
+
+.activity-log__time {
+  color: var(--aml-text-muted);
+  margin-right: 0.5rem;
+}
+
+.activity-log__empty {
+  list-style: none;
+  color: var(--aml-text-muted);
+}

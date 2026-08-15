@@ -1,0 +1,90 @@
+<aml-episode-shell
+  episodeNumber="04"
+  title="Memory Leak de timer — Implementación con leak"
+  description="¿Quién es dueño del timer, y cuándo se detiene? Un setInterval() que un componente arranca y nunca limpia sigue disparándose —y reteniendo todo lo que su callback referencia— mucho después de que Angular haya destruido ese componente."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Comprende cómo un <code>setInterval()</code> puede mantener alcanzable a un componente de
+      Angular ya destruido, y aprende a rastrear esa retención con Chrome DevTools.
+    </p>
+    <p>
+      A diferencia de los episodios anteriores, aquí no hay ningún servicio ni objetivo global de
+      larga vida: el propio componente crea el timer y es responsable de detenerlo. El timer es un
+      recurso externo con su propio tiempo de vida, gestionado por el navegador, no por Angular.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <strong>Implementación con leak</strong>
+      · <a routerLink="/episodes/04-timer/fixed">Ver implementación corregida</a>
+    </p>
+
+    <div class="demo__panel demo__panel--leak">
+      <h3 class="demo__heading">Instancia leak #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ ticks() }}</strong> ticks de esta instancia
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="startTimer()" [disabled]="running()">Iniciar timer</button>
+      </div>
+      <p class="demo__hint">
+        Este componente crea un <code>setInterval()</code> en <code>startTimer()</code> y guarda el
+        id devuelto en <code>this.intervalId</code>. Ese id nunca se pasa a
+        <code>clearInterval()</code>, ni siquiera cuando el componente se destruye.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-timer-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz">
+    <p>
+      Mientras un intervalo esté activo, el navegador mantiene una referencia a la función de
+      callback en su tabla interna de timers, y la invoca en cada tick. Esa referencia no depende de
+      si el componente que creó el timer sigue existiendo — depende únicamente de si
+      <code>clearInterval()</code> se llamó con el id correcto.
+    </p>
+    <p>
+      El callback pasado a <code>setInterval()</code> es una función flecha definida dentro de
+      <code>startTimer()</code>, por lo que captura <code>this</code> —la instancia del componente—
+      por closure. Mientras el navegador mantenga ese callback registrado, el callback —y por lo
+      tanto la instancia del componente que referencia— permanece alcanzable.
+    </p>
+    <p>La relación conceptual es:</p>
+    <p>
+      <code>setInterval()</code> → callback del timer → closure/referencia relacionada con el
+      componente → componente destruido → el timer sigue activo → la referencia permanece
+      alcanzable.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      No hay nada malo en llamar a <code>setInterval()</code>. El problema es que nada detiene ese
+      timer cuando el componente que lo creó deja de existir. La solución es llamar a
+      <code>clearInterval()</code> con el mismo id en el momento en que el componente se destruye —
+      consulta la
+      <a routerLink="/episodes/04-timer/fixed">implementación corregida</a>
+      para ver el código exacto.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      Un <code>setInterval()</code> no se detiene automáticamente cuando se destruye el componente
+      que lo creó. A diferencia de <code>setTimeout()</code>, que se dispara una sola vez,
+      <code>setInterval()</code> sigue disparándose indefinidamente hasta que algo llama
+      explícitamente a <code>clearInterval()</code> — por eso olvidar limpiarlo mantiene una
+      referencia viva para siempre, no solo hasta el siguiente tick.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

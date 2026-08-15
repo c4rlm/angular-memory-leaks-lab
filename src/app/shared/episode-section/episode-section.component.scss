@@ -1,0 +1,23 @@
+.panel {
+  background: var(--aml-surface);
+  border: 1px solid var(--aml-border);
+  border-radius: var(--aml-radius);
+  padding: 1.25rem 1.5rem;
+}
+
+.panel__heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.panel__body {
+  color: var(--aml-text);
+}
+
+.panel__body :first-child {
+  margin-top: 0;
+}
+
+.panel__body :last-child {
+  margin-bottom: 0;
+}

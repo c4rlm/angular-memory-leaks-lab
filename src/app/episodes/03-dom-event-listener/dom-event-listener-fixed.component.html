@@ -1,0 +1,83 @@
+<aml-episode-shell
+  episodeNumber="03"
+  title="Memory Leak de event listener en el DOM — Implementación corregida"
+  description="Ahora el listener registrado en window se elimina en el momento exacto en que Angular destruye este componente, en lugar de seguir vivo junto con window."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Observa la versión corregida del leak de la página anterior: el mismo <code>window</code>
+      global de larga vida, pero ahora el listener se elimina cuando este componente se destruye en
+      lugar de quedar registrado indefinidamente.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <a routerLink="/episodes/03-dom-event-listener">Ver implementación con leak</a>
+      · <strong>Implementación corregida</strong>
+    </p>
+
+    <div class="demo__panel demo__panel--fixed">
+      <h3 class="demo__heading">Instancia fixed #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ pulsesReceived() }}</strong> pulsos recibidos por esta instancia
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="emitGlobalPulse()">Emitir pulso global</button>
+      </div>
+      <p class="demo__hint">
+        Este componente registra el mismo listener en <code>ngOnInit</code>, pero implementa
+        <code>OnDestroy</code> y llama a
+        <code>window.removeEventListener(GLOBAL_PULSE_EVENT, this.onPulse)</code> con la misma
+        referencia de función que se usó para registrarlo.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-pulse-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz (recapitulación)">
+    <p>
+      La cadena de retención en la
+      <a routerLink="/episodes/03-dom-event-listener">página con el leak</a>
+      era: <code>window</code> → su lista interna de listeners para
+      <code>GLOBAL_PULSE_EVENT</code> → el callback <code>this.onPulse</code> → la instancia del
+      componente misma, a través de la función flecha. Nada en esa cadena se eliminaba nunca, así
+      que el componente seguía siendo alcanzable después de que Angular lo destruyera.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      La solución empareja exactamente el registro con la limpieza: la misma función
+      (<code>this.onPulse</code>, un campo de la clase) se pasa tanto a
+      <code>addEventListener()</code> en <code>ngOnInit</code> como a
+      <code>removeEventListener()</code> en <code>ngOnDestroy</code>. El navegador solo elimina un
+      listener si recibe la misma referencia de función que se usó para registrarlo, por eso
+      <code>onPulse</code> se define una sola vez como campo de la clase en lugar de crear una
+      función nueva en cada método.
+    </p>
+    <p>
+      <code>ngOnDestroy</code> es el hook del ciclo de vida que Angular llama justo antes de quitar
+      el componente del árbol de componentes — es el punto natural para terminar cualquier recurso
+      externo cuyo ciclo de vida Angular no gestiona por sí solo.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      <code>removeEventListener()</code> no es una limpieza automática — hay que llamarlo
+      explícitamente, con la misma referencia de función usada para registrar el listener, en el
+      momento en que el recurso ya no debería estar activo. Alinear ese momento con
+      <code>ngOnDestroy</code> es lo que hace que el listener comparta el tiempo de vida del
+      componente en lugar del de <code>window</code>.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

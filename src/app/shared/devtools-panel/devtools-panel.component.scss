@@ -1,0 +1,20 @@
+.panel {
+  background: var(--aml-surface);
+  border: 1px dashed var(--aml-border);
+  border-radius: var(--aml-radius);
+  padding: 1.25rem 1.5rem;
+}
+
+.panel__heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-family: var(--aml-font-mono);
+}
+
+.panel__items {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}

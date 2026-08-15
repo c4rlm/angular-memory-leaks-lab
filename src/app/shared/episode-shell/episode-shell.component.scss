@@ -1,0 +1,41 @@
+.episode {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.episode__header {
+  border-bottom: 1px solid var(--aml-border);
+  padding-bottom: 1.25rem;
+}
+
+.episode__number {
+  display: inline-block;
+  font-family: var(--aml-font-mono);
+  font-size: 0.85rem;
+  color: var(--aml-accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.episode__title {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 1.75rem;
+}
+
+.episode__description {
+  margin: 0;
+  color: var(--aml-text-muted);
+}
+
+.episode__section:empty {
+  display: none;
+}
+
+.episode__section--takeaway {
+  border-left: 3px solid var(--aml-accent);
+  padding-left: 1rem;
+}

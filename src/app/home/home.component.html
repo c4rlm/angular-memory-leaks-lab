@@ -1,0 +1,19 @@
+<section class="home">
+  <p class="home__eyebrow">Angular Memory Leaks Lab</p>
+  <h1 class="home__title">¿Qué es lo que mantiene vivo a este objeto?</h1>
+  <p class="home__lede">
+    Un laboratorio práctico para identificar, reproducir, investigar y corregir fugas de memoria en
+Angular 20. Cada episodio combina un escenario reproducible en vivo con una investigación mediante las herramientas para desarrolladores de Chrome.
+  </p>
+
+  <div class="home__episodes">
+    @for (episode of episodeNav; track episode.path) {
+      <a class="home__episode-card" [routerLink]="episode.path">
+        <span class="home__episode-number">Episodio {{ episode.number }}</span>
+        <span class="home__episode-title">{{ episode.title }}</span>
+      </a>
+    }
+  </div>
+
+  <p class="home__note">Se añadirán más episodios a medida que avance el curso.</p>
+</section>

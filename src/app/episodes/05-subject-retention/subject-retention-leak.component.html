@@ -1,0 +1,100 @@
+<aml-episode-shell
+  episodeNumber="05"
+  title="Retención por Subject y Observer — Implementación con leak"
+  description="¿Por qué un Subject que sobrevive al componente puede mantenerlo alcanzable? Un Subject de larga vida mantiene una lista interna de observers — y una subscription olvidada es una entrada que nunca se quita de esa lista."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Comprende por qué un <code>Subject</code> de larga vida puede retener observers —y las
+      referencias del componente que esos observers capturan— cuando el ciclo de vida de la
+      subscription no se gestiona correctamente.
+    </p>
+    <p>
+      <code>SubjectRetentionService</code> es un singleton provisto en la raíz (root) que expone un
+      <code>Subject</code> interno como un pequeño event bus: cualquier parte de la aplicación puede
+      llamar a <code>emit()</code> para enviar un valor, y cualquier componente puede suscribirse a
+      <code>events$</code> para recibirlo. Ese <code>Subject</code> vive durante toda la aplicación
+      — eso es intencional, no el bug.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <strong>Implementación con leak</strong>
+      · <a routerLink="/episodes/05-subject-retention/fixed">Ver implementación corregida</a>
+    </p>
+
+    <div class="demo__panel demo__panel--leak">
+      <h3 class="demo__heading">Instancia leak #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ valuesReceived() }}</strong> valores recibidos por esta instancia
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="emitValue()">Emitir valor</button>
+      </div>
+      <p class="demo__hint">
+        Este componente se suscribe a <code>subjectRetention.events$</code> en
+        <code>ngOnInit</code> con una simple llamada a <code>.subscribe()</code>. La
+        <code>Subscription</code> devuelta nunca se guarda, y nada llama nunca a
+        <code>unsubscribe()</code> sobre ella.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-subject-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz">
+    <p>
+      Un Observable "frío" crea una ejecución independiente por cada <code>subscribe()</code>. Un
+      <code>Subject</code> es distinto: es "caliente" y multicast. Internamente mantiene una lista
+      de todos sus observers activos, y cuando algo llama a <code>next()</code> sobre el
+      <code>Subject</code>, ese valor se reenvía a todos los observers de esa lista al mismo tiempo.
+    </p>
+    <p>
+      Esto significa que un <code>Subject</code> cumple dos roles a la vez: es un
+      <strong>Observer</strong>, porque expone <code>next()</code> y puede recibir valores —de
+      hecho, <code>SubjectRetentionService.emit()</code> no hace nada más que llamar a
+      <code>this.events.next(message)</code>—, y es un <strong>Observable</strong>, porque expone
+      <code>subscribe()</code>, y cualquier componente puede suscribirse a <code>events$</code> para
+      recibir esos valores.
+    </p>
+    <p>
+      Suscribirse registra el callback de este componente en la lista interna de observers del
+      <code>Subject</code>. Como <code>SubjectRetentionLeakComponent</code> nunca se desuscribe, su
+      entrada nunca se elimina de esa lista, sin importar cuántas veces el componente se destruya y
+      se vuelva a crear. El callback pasado a <code>.subscribe()</code> es un closure sobre
+      <code>this</code>, así que mientras el <code>Subject</code> lo mantenga en su lista, la
+      instancia del componente permanece alcanzable.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      No hay nada malo en que <code>SubjectRetentionService</code> use un <code>Subject</code> de
+      larga vida — ese es exactamente su propósito como event bus. El problema es un desajuste de
+      tiempo de vida: la subscription de este componente vive tanto como el
+      <code>Subject</code> (toda la aplicación), mientras que el componente en sí debería vivir solo
+      hasta que se navegue fuera de su ruta. La solución es terminar la subscription en el momento
+      en que el componente se destruye — consulta la
+      <a routerLink="/episodes/05-subject-retention/fixed">implementación corregida</a>
+      para ver el código exacto.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      Un <code>Subject</code> retiene una entrada por cada subscription que nunca se cierra, sin
+      importar cuánto tiempo lleve destruido el componente que la creó. El problema no es que el
+      <code>Subject</code> sea de larga vida — eso es normal para un event bus. El problema es que
+      la subscription de un componente de vida corta nunca se alineó con el tiempo de vida de ese
+      componente.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

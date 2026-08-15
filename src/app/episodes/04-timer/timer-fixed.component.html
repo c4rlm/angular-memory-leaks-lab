@@ -1,0 +1,79 @@
+<aml-episode-shell
+  episodeNumber="04"
+  title="Memory Leak de timer — Implementación corregida"
+  description="Ahora el setInterval() se detiene en el momento exacto en que Angular destruye este componente, en lugar de seguir disparándose indefinidamente."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Observa la versión corregida del leak de la página anterior: el mismo
+      <code>setInterval()</code> local a la instancia, pero ahora se detiene cuando el componente se
+      destruye en lugar de seguir activo para siempre.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <a routerLink="/episodes/04-timer">Ver implementación con leak</a>
+      · <strong>Implementación corregida</strong>
+    </p>
+
+    <div class="demo__panel demo__panel--fixed">
+      <h3 class="demo__heading">Instancia fixed #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ ticks() }}</strong> ticks de esta instancia
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="startTimer()" [disabled]="running()">Iniciar timer</button>
+      </div>
+      <p class="demo__hint">
+        Este componente crea el mismo <code>setInterval()</code> en <code>startTimer()</code>, pero
+        implementa <code>OnDestroy</code> y llama a <code>clearInterval(this.intervalId)</code> con
+        el mismo id devuelto por <code>setInterval()</code>.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-timer-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz (recapitulación)">
+    <p>
+      La cadena de retención en la
+      <a routerLink="/episodes/04-timer">página con el leak</a>
+      era: <code>setInterval()</code> → la tabla interna de timers del navegador → el callback del
+      timer → la instancia del componente que ese callback captura por closure. Nada en esa cadena
+      se eliminaba nunca, así que el componente seguía siendo alcanzable —y el timer seguía
+      disparándose— después de que Angular lo destruyera.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      La solución empareja exactamente la creación del timer con su limpieza: el id devuelto por
+      <code>setInterval()</code> se guarda en <code>this.intervalId</code>, y ese mismo id se pasa a
+      <code>clearInterval()</code> en <code>ngOnDestroy()</code>. Una vez que
+      <code>clearInterval()</code> se ejecuta, el navegador deja de invocar el callback y libera su
+      referencia interna a él.
+    </p>
+    <p>
+      <code>ngOnDestroy()</code> es el hook del ciclo de vida que Angular llama justo antes de
+      quitar el componente del árbol de componentes — es el punto natural para detener cualquier
+      timer cuyo ciclo de vida Angular no gestiona por sí solo.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      Un timer que ya no se necesita debe detenerse explícitamente. Alinear
+      <code>clearInterval()</code> con <code>ngOnDestroy()</code> hace que el tiempo de vida del
+      timer coincida con el tiempo de vida del componente, en lugar de seguir activo indefinidamente
+      por su cuenta.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

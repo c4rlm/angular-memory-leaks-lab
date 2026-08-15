@@ -1,0 +1,84 @@
+<aml-episode-shell
+  episodeNumber="02"
+  title="Memory Leak de subscription en RxJS — Implementación con leak"
+  description="¿Qué mantiene vivo al componente destruido? Un Observable de larga vida puede retener una subscription —y todo lo que su callback captura por closure— mucho después de que Angular haya destruido el componente que la creó."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Comprende cómo una subscription a un Observable o Subject de larga vida puede mantener
+      alcanzable a un componente de Angular ya destruido, y aprende a rastrear esa retención con
+      Chrome DevTools en lugar de asumir que <code>subscribe()</code> en sí mismo es el problema.
+    </p>
+    <p>
+      <code>LiveTicksService</code> es un singleton provisto en la raíz (root) con su propio
+      <code>Subject</code> interno que emite un tick aproximadamente una vez por segundo, durante
+      todo el tiempo que la aplicación se ejecuta — un sustituto de un feed real por WebSocket o un
+      servicio de polling. Esa larga vida es intencional, no un bug. El bug está en lo que este
+      componente hace con ella.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <strong>Implementación con leak</strong>
+      · <a routerLink="/episodes/02-rxjs-subscription/fixed">Ver implementación corregida</a>
+    </p>
+
+    <div class="demo__panel demo__panel--leak">
+      <h3 class="demo__heading">Instancia leak #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ ticksReceived() }}</strong> ticks recibidos por esta instancia
+      </p>
+      <p class="demo__hint">
+        Este componente se suscribe a <code>liveTicks.ticks$</code> en <code>ngOnInit</code> con una
+        simple llamada a <code>.subscribe()</code>. La <code>Subscription</code> devuelta nunca se
+        guarda, y nada llama nunca a <code>unsubscribe()</code> sobre ella.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz">
+    <p>
+      El <code>Subject</code> de <code>LiveTicksService</code> mantiene una lista interna de cada
+      observer activo. Suscribirse no solo "escucha" — registra el callback de este componente en
+      esa lista. Como <code>RxjsSubscriptionLeakComponent</code> nunca se desuscribe, su entrada
+      nunca se elimina.
+    </p>
+    <p>
+      El callback pasado a <code>.subscribe()</code> es un closure sobre <code>this</code> — la
+      instancia del componente. Mientras el <code>Subject</code> mantenga ese callback en su lista
+      de observers, el callback (y por lo tanto la instancia del componente que captura) sigue
+      siendo alcanzable.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      No hay nada malo en llamar a <code>subscribe()</code>. El problema es un desajuste de tiempo
+      de vida: la subscription de este componente vive tanto como <code>LiveTicksService</code>
+      (toda la aplicación), mientras que el componente en sí debería vivir solo hasta que se navegue
+      fuera de su ruta. La solución es terminar la subscription en el momento en que el componente
+      se destruye — consulta la
+      <a routerLink="/episodes/02-rxjs-subscription/fixed">implementación corregida</a>
+      para ver el código exacto.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      Una subscription a un Observable de larga vida no termina automáticamente cuando se destruye
+      el componente que la creó. Si nada la desuscribe, la subscription —y todo lo que referencia el
+      closure de su callback— puede permanecer alcanzable durante todo el tiempo que viva el
+      producer.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

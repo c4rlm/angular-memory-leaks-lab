@@ -1,0 +1,70 @@
+/* Global styles — Angular Memory Leaks Lab */
+
+:root {
+  --aml-bg: #f4f5f7;
+  --aml-surface: #ffffff;
+  --aml-surface-raised: #ffffff;
+  --aml-border: #d9dce2;
+  --aml-text: #14161a;
+  --aml-text-muted: #565c66;
+  --aml-accent: #2f6fed;
+  --aml-accent-contrast: #ffffff;
+  --aml-warning-bg: #fff4e5;
+  --aml-warning-border: #f0c37a;
+  --aml-success-bg: #e9f9ef;
+  --aml-success-border: #8fd6ab;
+  --aml-radius: 8px;
+  --aml-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --aml-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --aml-bg: #101216;
+    --aml-surface: #171a20;
+    --aml-surface-raised: #1d2129;
+    --aml-border: #2c313b;
+    --aml-text: #e7e9ee;
+    --aml-text-muted: #9ba1ac;
+    --aml-accent: #6d97f5;
+    --aml-accent-contrast: #0e1014;
+    --aml-warning-bg: #2c2417;
+    --aml-warning-border: #6b5324;
+    --aml-success-bg: #16261d;
+    --aml-success-border: #2f5b3f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--aml-bg);
+  color: var(--aml-text);
+  font-family: var(--aml-font-sans);
+  line-height: 1.5;
+}
+
+code {
+  font-family: var(--aml-font-mono);
+  background: var(--aml-surface-raised);
+  border: 1px solid var(--aml-border);
+  border-radius: 4px;
+  padding: 0.05em 0.35em;
+  font-size: 0.9em;
+}
+
+button {
+  font-family: inherit;
+}
+
+a {
+  color: var(--aml-accent);
+}

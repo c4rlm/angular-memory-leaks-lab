@@ -1,0 +1,41 @@
+<div class="shell">
+  <header class="shell__header">
+    <a class="shell__brand" routerLink="/">
+      <span class="shell__brand-mark">AML</span>
+      <span class="shell__brand-name">Angular Memory Leaks Lab</span>
+    </a>
+
+    <nav class="shell__nav" aria-label="Episodes">
+      @for (episode of episodeNav; track episode.path) {
+        <a
+          class="shell__nav-link"
+          [routerLink]="episode.path"
+          routerLinkActive="shell__nav-link--active"
+        >
+          <span class="shell__nav-number">{{ episode.number }}</span>
+          {{ episode.title }}
+        </a>
+      }
+    </nav>
+  </header>
+
+  <main class="shell__main">
+    <router-outlet />
+  </main>
+
+  <footer class="shell__footer">
+    <p class="shell__footer-text">
+      © 2026 Carmen @c4rlm ·
+      <!-- TODO: reemplazar "#" por la URL real del repositorio en GitLab -->
+      <a
+        class="shell__footer-link"
+        href="#"
+        target="_blank"
+        rel="noopener"
+        title="Enlace pendiente: URL del repositorio en GitLab"
+      >
+        más información del proyecto en GitLab
+      </a>
+    </p>
+  </footer>
+</div>

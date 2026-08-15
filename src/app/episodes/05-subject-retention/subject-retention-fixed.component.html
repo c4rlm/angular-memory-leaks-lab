@@ -1,0 +1,85 @@
+<aml-episode-shell
+  episodeNumber="05"
+  title="Retención por Subject y Observer — Implementación corregida"
+  description="La subscription ahora comparte el tiempo de vida del componente en lugar del Subject. takeUntilDestroyed() se desuscribe en el momento exacto en que Angular destruye este componente."
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Observa la versión corregida del leak de la página anterior: el mismo
+      <code>SubjectRetentionService</code> de larga vida, pero la subscription ahora se termina
+      cuando este componente se destruye en lugar de seguir viva junto con el <code>Subject</code>.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <p class="demo__variant-switch">
+      <a routerLink="/episodes/05-subject-retention">Ver implementación con leak</a>
+      · <strong>Implementación corregida</strong>
+    </p>
+
+    <div class="demo__panel demo__panel--fixed">
+      <h3 class="demo__heading">Instancia fixed #{{ instanceId }}</h3>
+      <p class="demo__count">
+        <strong>{{ valuesReceived() }}</strong> valores recibidos por esta instancia
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="emitValue()">Emitir valor</button>
+      </div>
+      <p class="demo__hint">
+        Este componente se suscribe con
+        <code
+          >subjectRetention.events$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(...)</code
+        >. Cuando Angular destruye este componente, <code>DestroyRef</code> lo notifica, y la
+        subscription termina automáticamente.
+      </p>
+      <a routerLink="/" class="demo__nav-away">Navegar fuera (Home)</a>
+    </div>
+
+    <aml-subject-activity-log />
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz (recapitulación)">
+    <p>
+      La cadena de retención en la
+      <a routerLink="/episodes/05-subject-retention">página con el leak</a>
+      era: el <code>Subject</code> interno de <code>SubjectRetentionService</code> → su lista
+      interna de observers → el subscriber creado para la llamada <code>.subscribe()</code> de este
+      componente → el closure del callback → la instancia del componente misma. Nada en esa cadena
+      se terminaba nunca, así que el componente seguía siendo alcanzable después de que Angular lo
+      destruyera, sin importar que el <code>Subject</code> en sí sea un event bus perfectamente
+      normal.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      <code>takeUntilDestroyed()</code> no es una solución mágica para "Subjects con fugas" — el
+      <code>Subject</code> nunca fue el problema. Es el mecanismo que usamos para alinear el tiempo
+      de vida de la subscription con el tiempo de vida de este componente. Internamente, se suscribe
+      a un notifier ligado a <code>DestroyRef</code> y llama a <code>unsubscribe()</code> sobre
+      nuestra subscription en el momento en que ese notifier se dispara — exactamente la limpieza
+      que le faltaba a la versión con el leak.
+    </p>
+    <p>
+      Lo que cambió no es el <code>Subject</code> ni su tiempo de vida —sigue viviendo durante toda
+      la aplicación—, sino que ahora la <strong>subscription</strong> de este componente tiene su
+      propio tiempo de vida, alineado con el del componente en lugar de con el del
+      <code>Subject</code>.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      Un <code>Subject</code> de larga vida no es, por sí mismo, un memory leak. El problema aparece
+      cuando una subscription a ese <code>Subject</code> nunca se alinea con el tiempo de vida más
+      corto del componente que la creó. <code>takeUntilDestroyed()</code> corrige exactamente ese
+      desajuste.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

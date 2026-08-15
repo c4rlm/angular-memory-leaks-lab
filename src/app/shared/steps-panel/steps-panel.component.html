@@ -1,0 +1,8 @@
+<div class="panel">
+  <h2 class="panel__heading">{{ heading() }}</h2>
+  <ol class="panel__steps">
+    @for (step of steps(); track $index) {
+      <li>{{ step }}</li>
+    }
+  </ol>
+</div>

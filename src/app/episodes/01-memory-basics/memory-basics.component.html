@@ -1,0 +1,83 @@
+<aml-episode-shell
+  episodeNumber="01"
+  title="¿Qué es un memory leak?"
+  description="Antes de perseguir memory leaks específicos de Angular, construye el modelo mental: ¿qué mantiene vivo a un objeto de JavaScript y cuándo el crecimiento de memoria indica realmente un problema?"
+>
+  <aml-episode-section objective heading="Objetivo">
+    <p>
+      Comprende la diferencia entre asignación de memoria, garbage collection, crecimiento temporal
+      de memoria y un memory leak real. Aprende a leer una heap snapshot lo suficientemente bien
+      como para diferenciarlos.
+    </p>
+  </aml-episode-section>
+
+  <div demo class="demo">
+    <div class="demo__panel">
+      <h3 class="demo__heading">Objetos liberables</h3>
+      <p class="demo__count">
+        <strong>{{ releasableCount() }}</strong> objetos referenciados por este componente
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="allocateReleasable()">Asignar objetos</button>
+        <button type="button" (click)="releaseReleasable()">Liberar referencia</button>
+      </div>
+      <p class="demo__hint">
+        Estos objetos son alcanzables solo a través de un campo de esta instancia del componente.
+        Liberar la referencia los hace recolectables.
+      </p>
+    </div>
+
+    <div class="demo__panel demo__panel--retained">
+      <h3 class="demo__heading">Objetos retenidos</h3>
+      <p class="demo__count">
+        <strong>{{ retainedCount() }}</strong> objetos referenciados por un array a nivel de módulo
+      </p>
+      <div class="demo__actions">
+        <button type="button" (click)="allocateRetained()">Asignar objetos</button>
+        <button type="button" (click)="clearRetained()">Borrar referencia de retención</button>
+      </div>
+      <p class="demo__hint">
+        Estos objetos también están referenciados por <code>retainedStore</code>, un array que vive
+        fuera de este componente. Permanecen alcanzables —y por lo tanto en memoria— hasta que ese
+        array se borre explícitamente, sin importar qué le pase a este componente.
+      </p>
+    </div>
+  </div>
+
+  <aml-steps-panel reproduction heading="Cómo reproducirlo" [steps]="reproductionSteps" />
+
+  <aml-devtools-panel devtools [items]="devtoolsChecklist" />
+
+  <aml-episode-section root-cause heading="Causa raíz">
+    <p>
+      Ambas demostraciones asignan el mismo tipo de objeto. La diferencia está completamente en las
+      referencias: un objeto permanece en memoria mientras algo alcanzable desde un GC root siga
+      apuntando a él, sin importar si el componente que lo creó todavía existe.
+    </p>
+    <p>
+      "Objetos liberables" está referenciado solo por un campo en esta instancia del componente, así
+      que se vuelve inalcanzable —y recolectable— en cuanto ese campo se borra o el componente se
+      destruye. "Objetos retenidos" también está referenciado por <code>retainedStore</code>, un
+      array a nivel de módulo que sigue existiendo independientemente de cualquier componente.
+    </p>
+  </aml-episode-section>
+
+  <aml-episode-section fix heading="Solución">
+    <p>
+      Aquí no hay nada específico de Angular que corregir: los objetos son exactamente tan
+      alcanzables como indican sus referencias. La solución general es siempre la misma: eliminar la
+      referencia que ya no debería existir. Eso es justo lo que hace "Borrar referencia de
+      retención" arriba.
+    </p>
+  </aml-episode-section>
+
+  <aml-steps-panel verification heading="Verificación" [steps]="verificationSteps" />
+
+  <aml-episode-section key-takeaway heading="Conclusión clave">
+    <p>
+      Un memory leak no es "la memoria subió". Un memory leak es un objeto que permanece alcanzable
+      cuando ya no debería serlo. La alcanzabilidad, no el tamaño de memoria, es la pregunta que hay
+      que responder primero.
+    </p>
+  </aml-episode-section>
+</aml-episode-shell>

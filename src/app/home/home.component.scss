@@ -1,0 +1,63 @@
+.home {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+}
+
+.home__eyebrow {
+  font-family: var(--aml-font-mono);
+  color: var(--aml-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+  margin: 0 0 0.5rem;
+}
+
+.home__title {
+  font-size: 2.25rem;
+  margin: 0 0 1rem;
+}
+
+.home__lede {
+  color: var(--aml-text-muted);
+  max-width: 100ch;
+}
+
+.home__episodes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.home__episode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  background: var(--aml-surface);
+  border: 1px solid var(--aml-border);
+  border-radius: var(--aml-radius);
+  padding: 1rem 1.25rem;
+  text-decoration: none;
+  color: var(--aml-text);
+}
+
+.home__episode-card:hover {
+  border-color: var(--aml-accent);
+}
+
+.home__episode-number {
+  font-family: var(--aml-font-mono);
+  font-size: 0.8rem;
+  color: var(--aml-accent);
+}
+
+.home__episode-title {
+  font-size: 1.05rem;
+}
+
+.home__note {
+  margin-top: 2rem;
+  color: var(--aml-text-muted);
+  font-size: 0.9rem;
+}
