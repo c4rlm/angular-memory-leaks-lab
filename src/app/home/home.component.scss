@@ -23,6 +23,12 @@
   max-width: 100ch;
 }
 
+.home-link {
+  img{
+    max-width: 35px;
+  }
+}
+
 .home__episodes {
   display: flex;
   flex-direction: column;

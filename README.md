@@ -28,7 +28,7 @@ Al recorrer los episodios de este laboratorio vas a aprender a:
 
 ## Episodios
 
-El curso completo está planificado por etapas en [`docs/EPISODES.md`](docs/EPISODES.md).
+El curso completo está planificado por etapas.
 Esta es la lista de los episodios disponibles actualmente:
 
 | #   | Episodio                                | Qué enseña                                                                                                                                                  | Documentación                                                     |
@@ -54,7 +54,7 @@ investigación en DevTools, causa raíz, solución y verificación.
 ## Instalación
 
 ```bash
-git clone <url-del-repositorio>
+git clone https://github.com/c4rlm/angular-memory-leaks-lab.git
 cd angular-memory-leaks
 npm install
 npm start
